@@ -13,55 +13,46 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: |
-          pip install --upgrade gdown
-          pip install pyelftools
+          pip install --upgrade gdown pyelftools
 
-      - name: Create Directory
-        run: mkdir -p extracted_libs/armeabi-v7a
-
-      - name: Download libapp.so
+      - name: Download Libraries
         run: |
+          mkdir -p extracted_libs/armeabi-v7a
           gdown 1aph4QweE1oqS4tXzpyRa18hKFcx8giTP -O extracted_libs/armeabi-v7a/libapp.so
-
-      - name: Download libflutter.so
-        run: |
           gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O extracted_libs/armeabi-v7a/libflutter.so
 
-      - name: Install Blutter C++ Dependencies
+      - name: Install C++ Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y git cmake ninja-build clang pkg-config libicu-dev
 
-      - name: Clone Blutter
-        run: git clone https://github.com/worawit/blutter.git
-
-      - name: Patch Blutter for newer Flutter versions
+      - name: Clone and Patch Blutter
         run: |
+          git clone https://github.com/worawit/blutter.git
           cd blutter
-          # This Python command patches the Blutter source code to accept the new symbol name
-          python -c "
-import re
-with open('extract_dart_info.py', 'r') as f:
-    content = f.read()
-old_code = \"sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData')[0]\"
-new_code = \"sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData') or dynsym.get_symbol_by_name('_kDartSnapshotData')\n    if sym: sym = sym[0]\n    else: raise Exception('Snapshot symbol not found')\"
-if old_code in content:
-    content = content.replace(old_code, new_code)
-    with open('extract_dart_info.py', 'w') as f:
-        f.write(content)
-    print('Blutter patched successfully!')
-else:
-    print('Patch target not found, may already be patched.')
-"
+          cat << 'EOF' > patch.py
+          with open('extract_dart_info.py', 'r') as f:
+              content = f.read()
+          old_str = "sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData')[0]"
+          new_str = "sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData') or dynsym.get_symbol_by_name('_kDartSnapshotData')\n    if sym:\n        sym = sym[0]\n    else:\n        raise Exception('Snapshot symbol not found')"
+          if old_str in content:
+              content = content.replace(old_str, new_str)
+              with open('extract_dart_info.py', 'w') as f:
+                  f.write(content)
+              print('Blutter patched successfully!')
+          else:
+              print('Patch target not found, checking if already patched...')
+          EOF
+          python patch.py
 
       - name: Run Blutter Decompiler
         run: |
           cd blutter
           python3 blutter.py ../extracted_libs/armeabi-v7a ../blutter_out
 
-      - name: Upload Decompiled Results
+      - name: Upload Results
         uses: actions/upload-artifact@v4
         with:
           name: blutter-results
