@@ -13,14 +13,20 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: |
-          pip install --upgrade gdown pyelftools
+          pip install --upgrade gdown
+          pip install pyelftools
 
-      - name: Download Libraries
+      - name: Create Directory
+        run: mkdir -p extracted_libs/armeabi-v7a
+
+      - name: Download libapp.so
         run: |
-          mkdir -p extracted_libs/armeabi-v7a
           gdown 1aph4QweE1oqS4tXzpyRa18hKFcx8giTP -O extracted_libs/armeabi-v7a/libapp.so
+
+      - name: Download libflutter.so
+        run: |
           gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O extracted_libs/armeabi-v7a/libflutter.so
 
       - name: Install C++ Dependencies
@@ -28,24 +34,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git cmake ninja-build clang pkg-config libicu-dev
 
-      - name: Clone and Patch Blutter
+      - name: Clone Patched Blutter
         run: |
-          git clone https://github.com/worawit/blutter.git
-          cd blutter
-          cat << 'EOF' > patch.py
-          with open('extract_dart_info.py', 'r') as f:
-              content = f.read()
-          old_str = "sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData')[0]"
-          new_str = "sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData') or dynsym.get_symbol_by_name('_kDartSnapshotData')\n    if sym:\n        sym = sym[0]\n    else:\n        raise Exception('Snapshot symbol not found')"
-          if old_str in content:
-              content = content.replace(old_str, new_str)
-              with open('extract_dart_info.py', 'w') as f:
-                  f.write(content)
-              print('Blutter patched successfully!')
-          else:
-              print('Patch target not found, checking if already patched...')
-          EOF
-          python patch.py
+          # Cloning the community fork that supports newer Flutter versions
+          git clone https://github.com/huntergregal/blutter.git
 
       - name: Run Blutter Decompiler
         run: |
