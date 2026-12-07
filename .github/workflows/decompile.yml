@@ -13,16 +13,16 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install gdown
-        run: pip install gdown
+      - name: Upgrade gdown
+        run: pip install --upgrade gdown
 
       - name: Download libapp.so
         run: |
-          gdown --fuzzy "https://drive.google.com/file/d/1aph4QweE1oqS4tXzpyRa18hKFcx8giTP/view?usp=drive_link" -O libapp.so
+          gdown 1aph4QweE1oqS4tXzpyRa18hKFcx8giTP -O libapp.so
           
       - name: Download libflutter.so
         run: |
-          gdown --fuzzy "https://drive.google.com/file/d/11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18/view?usp=drive_link" -O libflutter.so
+          gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O libflutter.so
 
       - name: Verify Files
         run: |
