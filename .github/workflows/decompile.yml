@@ -34,10 +34,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git cmake ninja-build clang pkg-config libicu-dev
 
-      - name: Clone Patched Blutter
+      - name: Clone Official Blutter
+        run: git clone https://github.com/worawit/blutter.git
+
+      - name: Patch Blutter to Skip Hash Check
         run: |
-          # Cloning the community fork that supports newer Flutter versions
-          git clone https://github.com/huntergregal/blutter.git
+          cd blutter
+          cat << 'EOF' > patch_hash.py
+          with open('extract_dart_info.py', 'r') as f:
+              content = f.read()
+          
+          # This forces Blutter to skip the failing hash extraction and return dummy values
+          old_str = "return snapshot_hash, flags"
+          new_str = "return 'unknown_hash', 0"
+          
+          if old_str in content:
+              content = content.replace(old_str, new_str)
+              with open('extract_dart_info.py', 'w') as f:
+                  f.write(content)
+              print('Successfully patched hash check!')
+          else:
+              print('Target not found. The file may have changed.')
+          EOF
+          python patch_hash.py
 
       - name: Run Blutter Decompiler
         run: |
