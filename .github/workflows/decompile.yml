@@ -24,11 +24,6 @@ jobs:
       - name: Clone Blutter
         run: git clone https://github.com/worawit/blutter.git
 
-      - name: Setup Blutter
-        run: |
-          cd blutter
-          python3 scripts/init_env.py
-
       - name: Run Blutter Decompiler
         run: |
           cd blutter
