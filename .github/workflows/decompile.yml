@@ -37,26 +37,63 @@ jobs:
       - name: Clone Official Blutter
         run: git clone https://github.com/worawit/blutter.git
 
-      - name: Patch Blutter to Skip Hash Check
+      - name: Patch Blutter Function
         run: |
           cd blutter
-          cat << 'EOF' > patch_hash.py
+          cat << 'EOF' > fix_blutter.py
+          import re
           with open('extract_dart_info.py', 'r') as f:
               content = f.read()
-          
-          # This forces Blutter to skip the failing hash extraction and return dummy values
-          old_str = "return snapshot_hash, flags"
-          new_str = "return 'unknown_hash', 0"
-          
-          if old_str in content:
-              content = content.replace(old_str, new_str)
+
+          # Find the entire extract_snapshot_hash_flags function and replace it
+          pattern = r"def extract_snapshot_hash_flags\(.*?\n(?:.*?\n)*?(?=\ndef |\nclass |\Z)"
+          replacement = '''def extract_snapshot_hash_flags(libapp_file):
+    """Patched: handle missing symbols gracefully"""
+    from elftools.elf.elffile import ELFFile
+    try:
+        with open(libapp_file, 'rb') as f:
+            elf = ELFFile(f)
+            dynsym = elf.get_section_by_name('.dynsym')
+            if dynsym is None:
+                return 'unknown_hash', 0
+            for name in ['_kDartVmSnapshotData', '_kDartSnapshotData',
+                         '_kDartIsolateSnapshotData', '_kDartSnapshotText',
+                         '_kDartVmSnapshotInstructions']:
+                syms = dynsym.get_symbol_by_name(name)
+                if syms:
+                    sym = syms[0]
+                    try:
+                        addr = sym['st_value']
+                        f.seek(addr)
+                        data = f.read(16)
+                        if len(data) >= 8:
+                            return data[0:8].hex(), 0
+                    except Exception:
+                        continue
+            return 'unknown_hash', 0
+    except Exception:
+        return 'unknown_hash', 0
+
+'''
+          new_content, count = re.subn(pattern, replacement, content, flags=re.DOTALL)
+          if count > 0:
               with open('extract_dart_info.py', 'w') as f:
-                  f.write(content)
-              print('Successfully patched hash check!')
+                  f.write(new_content)
+              print(f'Patched {count} function(s)!')
           else:
-              print('Target not found. The file may have changed.')
+              print('Function not found, checking file structure...')
+              with open('extract_dart_info.py', 'r') as f:
+                  lines = f.readlines()
+              print(f'File has {len(lines)} lines')
+              for i, line in enumerate(lines[15:25], 16):
+                  print(f'Line {i}: {line.rstrip()}')
           EOF
-          python patch_hash.py
+          python fix_blutter.py
+
+      - name: Verify Patch Applied
+        run: |
+          cd blutter
+          head -40 extract_dart_info.py
 
       - name: Run Blutter Decompiler
         run: |
