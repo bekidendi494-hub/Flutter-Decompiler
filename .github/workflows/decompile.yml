@@ -5,16 +5,31 @@ jobs:
   decompile:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
 
-      - name: Install gdown to fetch from Google Drive
+      - name: Install gdown
         run: pip install gdown
 
-      - name: Download libapp.so from Google Drive
-        run: gdown "1aph4QweE1oqS4tXzpyRa18hKFcx8giTP" -O libapp.so
+      - name: Download libapp.so
+        run: |
+          gdown --fuzzy "https://drive.google.com/file/d/1aph4QweE1oqS4tXzpyRa18hKFcx8giTP/view?usp=drive_link" -O libapp.so
+          
+      - name: Download libflutter.so
+        run: |
+          gdown --fuzzy "https://drive.google.com/file/d/11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18/view?usp=drive_link" -O libflutter.so
+
+      - name: Verify Files
+        run: |
+          echo "--- Checking downloaded files ---"
+          ls -lh libapp.so libflutter.so
+          file libapp.so
+          file libflutter.so
 
       - name: Install Blutter Dependencies
         run: |
@@ -27,7 +42,7 @@ jobs:
       - name: Run Blutter Decompiler
         run: |
           cd blutter
-          python3 blutter.py ../libapp.so ../blutter_out
+          python3 blutter.py ../ ../blutter_out
 
       - name: Upload Decompiled Results
         uses: actions/upload-artifact@v4
