@@ -13,8 +13,10 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Upgrade gdown
-        run: pip install --upgrade gdown
+      - name: Upgrade gdown and install pyelftools
+        run: |
+          pip install --upgrade gdown
+          pip install pyelftools
 
       - name: Download libapp.so
         run: |
@@ -31,7 +33,7 @@ jobs:
           file libapp.so
           file libflutter.so
 
-      - name: Install Blutter Dependencies
+      - name: Install Blutter C++ Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y git cmake ninja-build clang pkg-config libicu-dev
