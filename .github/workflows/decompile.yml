@@ -13,25 +13,28 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Upgrade gdown and install pyelftools
+      - name: Install dependencies
         run: |
           pip install --upgrade gdown
           pip install pyelftools
 
+      - name: Create Directory
+        run: mkdir -p extracted_libs/armeabi-v7a
+
       - name: Download libapp.so
         run: |
-          gdown 1aph4QweE1oqS4tXzpyRa18hKFcx8giTP -O libapp.so
-          
+          gdown 1aph4QweE1oqS4tXzpyRa18hKFcx8giTP -O extracted_libs/armeabi-v7a/libapp.so
+
       - name: Download libflutter.so
         run: |
-          gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O libflutter.so
+          gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O extracted_libs/armeabi-v7a/libflutter.so
 
       - name: Verify Files
         run: |
           echo "--- Checking downloaded files ---"
-          ls -lh libapp.so libflutter.so
-          file libapp.so
-          file libflutter.so
+          ls -lh extracted_libs/armeabi-v7a/
+          file extracted_libs/armeabi-v7a/libapp.so
+          file extracted_libs/armeabi-v7a/libflutter.so
 
       - name: Install Blutter C++ Dependencies
         run: |
@@ -44,7 +47,7 @@ jobs:
       - name: Run Blutter Decompiler
         run: |
           cd blutter
-          python3 blutter.py ../ ../blutter_out
+          python3 blutter.py ../extracted_libs/armeabi-v7a ../blutter_out
 
       - name: Upload Decompiled Results
         uses: actions/upload-artifact@v4
