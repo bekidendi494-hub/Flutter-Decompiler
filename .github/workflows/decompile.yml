@@ -29,13 +29,6 @@ jobs:
         run: |
           gdown 11_svqlzp4YqQrNxrcJm8DpM4wOzRZb18 -O extracted_libs/armeabi-v7a/libflutter.so
 
-      - name: Verify Files
-        run: |
-          echo "--- Checking downloaded files ---"
-          ls -lh extracted_libs/armeabi-v7a/
-          file extracted_libs/armeabi-v7a/libapp.so
-          file extracted_libs/armeabi-v7a/libflutter.so
-
       - name: Install Blutter C++ Dependencies
         run: |
           sudo apt-get update
@@ -43,6 +36,25 @@ jobs:
 
       - name: Clone Blutter
         run: git clone https://github.com/worawit/blutter.git
+
+      - name: Patch Blutter for newer Flutter versions
+        run: |
+          cd blutter
+          # This Python command patches the Blutter source code to accept the new symbol name
+          python -c "
+import re
+with open('extract_dart_info.py', 'r') as f:
+    content = f.read()
+old_code = \"sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData')[0]\"
+new_code = \"sym = dynsym.get_symbol_by_name('_kDartVmSnapshotData') or dynsym.get_symbol_by_name('_kDartSnapshotData')\n    if sym: sym = sym[0]\n    else: raise Exception('Snapshot symbol not found')\"
+if old_code in content:
+    content = content.replace(old_code, new_code)
+    with open('extract_dart_info.py', 'w') as f:
+        f.write(content)
+    print('Blutter patched successfully!')
+else:
+    print('Patch target not found, may already be patched.')
+"
 
       - name: Run Blutter Decompiler
         run: |
